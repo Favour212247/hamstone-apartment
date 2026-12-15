@@ -1,0 +1,12 @@
+{
+  "name": "hamstone-apartment",
+  "version": "1.0.0",
+  "description": "Hamstone Apartment — Luxury Short-Let Booking & Admin Portal with WhatsApp Notifications",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
