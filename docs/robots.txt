@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+
+Sitemap: https://favour212247.github.io/hamstone-apartment/sitemap.xml
