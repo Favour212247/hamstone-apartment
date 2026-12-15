@@ -219,7 +219,33 @@
     }
   });
 
-  // --- BACK TO TOP, SCROLL PROGRESS BAR & PRINT ---
+  // --- SILKY EASED SMOOTH SCROLL + SCROLL PROGRESS + REVEALS ---
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function easedScrollToTop(duration = 680) {
+    if (prefersReducedMotion) return window.scrollTo(0, 0);
+    const startY = window.scrollY || document.documentElement.scrollTop || 0;
+    if (startY < 2) return;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      const ease = t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+      window.scrollTo({ top: startY * (1 - ease), behavior: 'instant' });
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function animateAdminCards() {
+    if (prefersReducedMotion) return;
+    document.documentElement.classList.add('reveal-ready');
+    document.querySelectorAll('.stat-card, .panel-card').forEach((el, idx) => {
+      el.setAttribute('data-reveal', 'up');
+      el.style.setProperty('--reveal-delay', `${Math.min(idx, 4) * 65}ms`);
+      requestAnimationFrame(() => el.classList.add('is-revealed'));
+    });
+  }
+  animateAdminCards();
+
   function onAdminScroll() {
     const y = window.scrollY || document.documentElement.scrollTop || 0;
     if (els.adminBackToTop) els.adminBackToTop.hidden = y < 280;
@@ -229,7 +255,7 @@
   }
   window.addEventListener('scroll', onAdminScroll, { passive: true });
   onAdminScroll();
-  els.adminBackToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  els.adminBackToTop?.addEventListener('click', () => easedScrollToTop(720));
   els.printAdminBtn?.addEventListener('click', () => window.print());
 
   // --- TAB SWITCHING ---

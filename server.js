@@ -45,6 +45,8 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 };
 
 const SECURITY_HEADERS = {
@@ -239,7 +241,7 @@ function serveNotFoundPage(res) {
   });
 }
 
-function serveStaticFile(res, filePath, statusCode = 200) {
+function serveStaticFile(req, res, filePath, statusCode = 200) {
   const safePath = path.normalize(filePath);
   if (!safePath.startsWith(PUBLIC_DIR)) {
     return serveNotFoundPage(res);
@@ -248,8 +250,8 @@ function serveStaticFile(res, filePath, statusCode = 200) {
   if (relSegments.some((seg) => seg.startsWith('.'))) {
     return serveNotFoundPage(res);
   }
-  fs.readFile(safePath, (err, content) => {
-    if (err) {
+  fs.stat(safePath, (statErr, stats) => {
+    if (statErr || !stats.isFile()) {
       const ext = path.extname(safePath).toLowerCase();
       if (!ext || ext === '.html') {
         return serveNotFoundPage(res);
@@ -257,13 +259,54 @@ function serveStaticFile(res, filePath, statusCode = 200) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
       return res.end('Not found');
     }
+
     const ext = path.extname(safePath).toLowerCase();
-    res.writeHead(statusCode, {
-      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-      ...SECURITY_HEADERS,
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
+    // Support HTTP Range streaming for smooth MP4/WebM playback & scrubbing
+    if (req.headers.range && (ext === '.mp4' || ext === '.webm')) {
+      const total = stats.size;
+      const match = String(req.headers.range).match(/bytes=(\d*)-(\d*)/);
+      const start = match && match[1] ? Number(match[1]) : 0;
+      const end = match && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+      if (start >= total || start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${total}`, ...SECURITY_HEADERS });
+        return res.end();
+      }
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${total}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=3600',
+        ...SECURITY_HEADERS,
+      });
+      return fs.createReadStream(safePath, { start, end }).pipe(res);
+    }
+
+    if (ext === '.mp4' || ext === '.webm') {
+      res.writeHead(statusCode, {
+        'Content-Type': contentType,
+        'Content-Length': stats.size,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=3600',
+        ...SECURITY_HEADERS,
+      });
+      return fs.createReadStream(safePath).pipe(res);
+    }
+
+    fs.readFile(safePath, (err, content) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+        return res.end('Not found');
+      }
+      res.writeHead(statusCode, {
+        'Content-Type': contentType,
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        ...SECURITY_HEADERS,
+      });
+      res.end(content);
     });
-    res.end(content);
   });
 }
 
@@ -923,6 +966,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const { pathname } = url;
 
+  if (pathname === '/healthz') {
+    return sendJson(res, 200, { ok: true, service: 'hamstone-apartment' });
+  }
+
   if (pathname.startsWith('/api/')) {
     try {
       return await handleApi(req, res, url);
@@ -933,15 +980,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/' || pathname === '/index.html') {
-    return serveStaticFile(res, path.join(PUBLIC_DIR, 'index.html'));
+    return serveStaticFile(req, res, path.join(PUBLIC_DIR, 'index.html'));
   }
 
   if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
-    return serveStaticFile(res, path.join(PUBLIC_DIR, 'admin.html'));
+    return serveStaticFile(req, res, path.join(PUBLIC_DIR, 'admin.html'));
   }
 
   if (pathname === '/policies' || pathname === '/policies/' || pathname === '/privacy' || pathname === '/terms') {
-    return serveStaticFile(res, path.join(PUBLIC_DIR, 'policies.html'));
+    return serveStaticFile(req, res, path.join(PUBLIC_DIR, 'policies.html'));
   }
 
   if (pathname === '/sitemap.xml') {
@@ -981,7 +1028,7 @@ const server = http.createServer(async (req, res) => {
     return serveNotFoundPage(res);
   }
   const assetPath = path.join(PUBLIC_DIR, decoded.replace(/^\/+/, ''));
-  return serveStaticFile(res, assetPath);
+  return serveStaticFile(req, res, assetPath);
 });
 
 server.listen(PORT, HOST, () => {

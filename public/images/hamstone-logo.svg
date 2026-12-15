@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" fill="none" role="img" aria-label="Hamstone Apartment Logo">
+  <defs>
+    <linearGradient id="hamstoneGold" x1="16" y1="8" x2="104" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EBD083"/>
+      <stop offset="48%" stop-color="#C99D44"/>
+      <stop offset="100%" stop-color="#A87D2A"/>
+    </linearGradient>
+    <linearGradient id="hamstoneGoldSoft" x1="36" y1="44" x2="76" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C99D44" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#A87D2A" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle interior vertical architectural ribs -->
+  <line x1="40" y1="53" x2="40" y2="79" stroke="url(#hamstoneGoldSoft)" stroke-width="2.4"/>
+  <line x1="69" y1="53" x2="69" y2="79" stroke="url(#hamstoneGoldSoft)" stroke-width="2.4"/>
+
+  <!-- Upper-left mid tower -->
+  <path d="M40 50 V38 L52.5 26.5" stroke="url(#hamstoneGold)" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- Central tallest tower with angled roofline -->
+  <path d="M52.5 78.5 V12 L69 27.5 V50" stroke="url(#hamstoneGold)" stroke-width="3.3" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- Front-left stepped tower -->
+  <path d="M32.5 80 V56 L45.5 45.5 V78.8" stroke="url(#hamstoneGold)" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- Front-right stepped tower -->
+  <path d="M62 78.5 V45.5 L79.5 57.5 V79.5" stroke="url(#hamstoneGold)" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
+
+  <!-- Sweeping horizon swoosh -->
+  <path d="M14 73.5 C21 82.5, 31 82, 46 79 C63 75.5, 81 75.5, 98 82.5 C83 79.2, 65 79.5, 47 83 C30 86.2, 18.5 85.2, 14 73.5 Z" fill="url(#hamstoneGold)"/>
+</svg>

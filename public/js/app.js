@@ -254,7 +254,133 @@
     saveCookieConsent(allowUtm);
   });
 
-  // --- SCROLL HANDLERS (Sticky Header, Reading Progress Bar, Back To Top) ---
+  // --- SILKY EASED SMOOTH SCROLL (EaseInOutQuart + Sticky Header Offset) ---
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let activeScrollRaf = null;
+
+  function easeInOutQuart(t) {
+    return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+  }
+
+  function easedScrollTo(targetY, duration = 780) {
+    if (activeScrollRaf) cancelAnimationFrame(activeScrollRaf);
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const destY = Math.min(maxY, Math.max(0, targetY));
+    if (prefersReducedMotion) {
+      window.scrollTo(0, destY);
+      return;
+    }
+    const startY = window.scrollY || document.documentElement.scrollTop || 0;
+    const delta = destY - startY;
+    if (Math.abs(delta) < 2) return;
+
+    const startTime = performance.now();
+    const cancelOnUser = () => {
+      if (activeScrollRaf) {
+        cancelAnimationFrame(activeScrollRaf);
+        activeScrollRaf = null;
+      }
+      window.removeEventListener('wheel', cancelOnUser);
+      window.removeEventListener('touchstart', cancelOnUser);
+    };
+    window.addEventListener('wheel', cancelOnUser, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelOnUser, { passive: true, once: true });
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      window.scrollTo({ top: startY + delta * easeInOutQuart(t), behavior: 'instant' });
+      if (t < 1) {
+        activeScrollRaf = requestAnimationFrame(step);
+      } else {
+        activeScrollRaf = null;
+        window.removeEventListener('wheel', cancelOnUser);
+        window.removeEventListener('touchstart', cancelOnUser);
+      }
+    };
+    activeScrollRaf = requestAnimationFrame(step);
+  }
+
+  function easedScrollToElement(el) {
+    if (!el) return;
+    const headerOffset = 78;
+    const rect = el.getBoundingClientRect();
+    const targetY = (window.scrollY || 0) + rect.top - headerOffset;
+    easedScrollTo(targetY, 820);
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+    const hash = link.getAttribute('href');
+    if (!hash || hash === '#') return;
+    const target = document.querySelector(hash);
+    if (!target) return;
+    e.preventDefault();
+    setMobileMenu(false);
+    setContactFab(false);
+    if (hash === '#top') {
+      easedScrollTo(0, 760);
+    } else {
+      easedScrollToElement(target);
+    }
+    if (history.replaceState) history.replaceState(null, '', hash);
+  });
+
+  // --- SCROLL-REVEAL INTERSECTION OBSERVER (Staggered Entrance) ---
+  let revealObserver = null;
+
+  function initScrollReveals(root = document) {
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('reveal-ready');
+
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+      );
+    }
+
+    const groups = [
+      { sel: '.trio-card', stagger: 95, type: 'scale' },
+      { sel: '.lifestyle-copy, .features-card', stagger: 120, type: 'up' },
+      { sel: '.feature-item', stagger: 55, type: 'up' },
+      { sel: '.video-reel-card', stagger: 100, type: 'scale' },
+      { sel: '.apartment-card', stagger: 95, type: 'scale' },
+      { sel: '.booking-form-card, .booking-summary-card', stagger: 110, type: 'up' },
+      { sel: '.tracker-card', stagger: 0, type: 'up' },
+      { sel: '.faq-item', stagger: 55, type: 'up' },
+      { sel: '.section-header', stagger: 0, type: 'up' },
+    ];
+
+    groups.forEach(({ sel, stagger, type }) => {
+      const nodes = root.querySelectorAll(sel);
+      nodes.forEach((el, idx) => {
+        if (el.dataset.revealBound) return;
+        el.dataset.revealBound = '1';
+        el.setAttribute('data-reveal', type);
+        if (stagger) el.style.setProperty('--reveal-delay', `${Math.min(idx, 5) * stagger}ms`);
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.92) {
+          el.classList.add('is-revealed');
+        } else {
+          revealObserver.observe(el);
+        }
+      });
+    });
+  }
+
+  // --- SCROLL HANDLERS (Sticky Header, Reading Progress Bar, Subtle Hero Parallax, Back To Top) ---
+  const heroBgImg = document.querySelector('.hero-bg-img');
+  let scrollTicking = false;
+
   function onScroll() {
     const y = window.scrollY || document.documentElement.scrollTop;
     els.header?.classList.toggle('scrolled', y > 36);
@@ -263,12 +389,21 @@
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
     if (els.scrollProgressBar) els.scrollProgressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+    if (heroBgImg && !prefersReducedMotion && y < 900 && !scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        heroBgImg.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
+        scrollTicking = false;
+      });
+    }
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+  initScrollReveals();
 
   els.backToTopBtn?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    easedScrollTo(0, 780);
   });
 
   // --- MOBILE MENU ---
@@ -334,6 +469,7 @@
       { title: 'Modern Bathroom', subtitle: 'Glass walk-in rain shower & veined marble walls', category: 'Feature', target: '#lifestyle', keywords: 'bathroom shower toilet modern bath' },
       { title: 'Fully Equipped Kitchen', subtitle: 'Cook and dine comfortably during your stay', category: 'Feature', target: '#lifestyle', keywords: 'kitchen cooking utensils dining' },
       { title: 'Fast WiFi & Air Conditioned', subtitle: 'High-speed internet & full split AC with 24/7 power', category: 'Feature', target: '#lifestyle', keywords: 'wifi internet air conditioning ac power electricity' },
+      { title: 'Apartment Video Walkthrough', subtitle: 'Watch 3 real video tours of the living room, bedroom & finishes', category: 'Video', target: '#tour', keywords: 'video tour walkthrough clip reel watch inside' },
       { title: 'Book Your Stay', subtitle: 'Direct online reservation sent to Admin & WhatsApp 08060023341', category: 'Action', target: '#book', keywords: 'book reserve reservation checkout dates' },
       { title: 'Check Reservation Status', subtitle: 'Track your HAM-XXXXXX booking reference live', category: 'Action', target: '#status', keywords: 'track status lookup reference booking' },
       { title: 'Location & Directions (Ede, Osun State)', subtitle: 'Surulere Housing Estate, Zone B, Country Home, Ede, Osun State', category: 'Location', target: '#location', keywords: 'location address map ede osun surulere housing estate country home' },
@@ -437,6 +573,32 @@
       e.preventDefault();
       openSearchModal();
     }
+  });
+
+  // --- APARTMENT VIDEO TOUR CONTROLS (Auto-pause siblings + Play overlay) ---
+  const tourVideos = Array.from(document.querySelectorAll('.tour-video'));
+  tourVideos.forEach((video) => {
+    const overlay = video.parentElement?.querySelector('.video-play-overlay');
+    overlay?.addEventListener('click', () => {
+      tourVideos.forEach((other) => {
+        if (other !== video && !other.paused) other.pause();
+      });
+      video.play().catch(() => {});
+    });
+    video.addEventListener('play', () => {
+      tourVideos.forEach((other) => {
+        if (other !== video && !other.paused) other.pause();
+      });
+      overlay?.classList.add('is-hidden');
+    });
+    video.addEventListener('pause', () => {
+      if (video.currentTime === 0 || video.ended) {
+        overlay?.classList.remove('is-hidden');
+      }
+    });
+    video.addEventListener('ended', () => {
+      overlay?.classList.remove('is-hidden');
+    });
   });
 
   // --- PHOTO LIGHTBOX ---
@@ -567,9 +729,11 @@
     els.apartmentsGrid.querySelectorAll('[data-select-apt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectApartment(btn.dataset.selectApt);
-        document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+        easedScrollToElement(document.getElementById('book'));
       });
     });
+
+    initScrollReveals(els.apartmentsGrid);
 
     els.apartmentSelect.innerHTML = state.apartments
       .map(
@@ -900,11 +1064,13 @@
         const footerCall = document.getElementById('footerCallPhone');
         const footerWa = document.getElementById('footerWhatsappPhone');
         const footerWaLink = document.getElementById('footerWhatsappLink');
+        const heroContactBtn = document.getElementById('heroContactBtn');
         const copyCallBtn = document.getElementById('copyCallBtn');
         const copyWaBtn = document.getElementById('copyWaBtn');
         if (footerCall) footerCall.textContent = callPhone;
         if (footerWa) footerWa.textContent = waDisp;
         if (footerWaLink) footerWaLink.href = `https://wa.me/${waE164}`;
+        if (heroContactBtn) heroContactBtn.href = `https://wa.me/${waE164}`;
         if (copyCallBtn) copyCallBtn.dataset.copy = callPhone;
         if (copyWaBtn) copyWaBtn.dataset.copy = waDisp;
       }

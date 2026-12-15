@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: hamstone-apartment
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: HAMSTONE_SESSION_SECRET
+        generateValue: true
+      - key: HAMSTONE_ADMIN_EMAIL
+        value: admin@hamstoneapartment.com
+      - key: HAMSTONE_ADMIN_PASSWORD
+        value: hamstone2026
