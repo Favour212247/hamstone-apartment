@@ -579,31 +579,258 @@
     }
   });
 
-  // --- APARTMENT VIDEO TOUR CONTROLS (Auto-pause siblings + Play overlay) ---
+  // --- VERTICAL SWIPE VIDEO REEL DECK (Touch, Mouse Drag, Keyboard & Playlist) ---
+  const reelDeck = document.getElementById('reelDeck');
+  const reelSlides = Array.from(document.querySelectorAll('.reel-slide'));
+  const reelTrackBtns = Array.from(document.querySelectorAll('.reel-track-btn'));
+  const reelTopBars = Array.from(document.querySelectorAll('#reelTopBars span'));
+  const reelPrevBtn = document.getElementById('reelPrevBtn');
+  const reelNextBtn = document.getElementById('reelNextBtn');
+  const reelCounter = document.getElementById('reelCounter');
+  const reelSwipeCue = document.getElementById('reelSwipeCue');
   const tourVideos = Array.from(document.querySelectorAll('.tour-video'));
-  tourVideos.forEach((video) => {
-    const overlay = video.parentElement?.querySelector('.video-play-overlay');
-    overlay?.addEventListener('click', () => {
+
+  let activeReelIdx = 0;
+  let userHasPlayedReel = false;
+  let globalReelMuted = false;
+
+  function syncReelVideoStates() {
+    reelSlides.forEach((slide, i) => {
+      const video = slide.querySelector('.tour-video');
+      const overlay = slide.querySelector('.video-play-overlay');
+      if (!video) return;
+      video.muted = globalReelMuted;
+      slide.classList.toggle('is-muted', globalReelMuted);
+      const isPlaying = !video.paused && !video.ended;
+      slide.classList.toggle('is-playing', isPlaying);
+      if (overlay) overlay.classList.toggle('is-hidden', isPlaying);
+      if (i !== activeReelIdx && !video.paused) video.pause();
+    });
+  }
+
+  function applyReelPositions(dragOffsetPx = 0) {
+    const deckH = reelDeck?.clientHeight || 580;
+    const dragPct = (dragOffsetPx / deckH) * 100;
+
+    reelSlides.forEach((slide, i) => {
+      slide.classList.remove('is-active', 'is-prev', 'is-next', 'is-far-prev', 'is-far-next');
+      const diff = i - activeReelIdx;
+
+      if (dragOffsetPx !== 0) {
+        if (diff === 0) {
+          const shrink = Math.min(0.08, Math.abs(dragPct) * 0.0012);
+          slide.style.zIndex = '5';
+          slide.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragPct) * 0.005));
+          slide.style.transform = `translate3d(0, ${dragPct.toFixed(2)}%, 0) scale(${(1 - shrink).toFixed(3)})`;
+        } else if (diff === 1 && dragOffsetPx < 0) {
+          const y = 100 + dragPct;
+          const s = 0.92 + Math.min(0.08, Math.abs(dragPct) * 0.0012);
+          slide.style.zIndex = '6';
+          slide.style.opacity = String(Math.min(1, 0.45 + Math.abs(dragPct) * 0.01));
+          slide.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0) scale(${s.toFixed(3)})`;
+        } else if (diff === -1 && dragOffsetPx > 0) {
+          const y = -100 + dragPct;
+          const s = 0.92 + Math.min(0.08, Math.abs(dragPct) * 0.0012);
+          slide.style.zIndex = '6';
+          slide.style.opacity = String(Math.min(1, 0.45 + Math.abs(dragPct) * 0.01));
+          slide.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0) scale(${s.toFixed(3)})`;
+        } else {
+          slide.style.zIndex = '1';
+          slide.style.opacity = '0';
+          slide.style.transform = `translate3d(0, ${diff > 0 ? 115 : -115}%, 0) scale(0.88)`;
+        }
+        return;
+      }
+
+      // Clear inline drag styles so CSS spring transition takes over cleanly
+      slide.style.zIndex = '';
+      slide.style.opacity = '';
+      slide.style.transform = '';
+
+      if (diff === 0) slide.classList.add('is-active');
+      else if (diff === -1) slide.classList.add('is-prev');
+      else if (diff === 1) slide.classList.add('is-next');
+      else if (diff < -1) slide.classList.add('is-far-prev');
+      else slide.classList.add('is-far-next');
+    });
+
+    reelTrackBtns.forEach((btn, i) => {
+      const active = i === activeReelIdx;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    reelTopBars.forEach((bar, i) => bar.classList.toggle('is-active', i === activeReelIdx));
+    if (reelCounter) reelCounter.textContent = `${activeReelIdx + 1} / ${reelSlides.length}`;
+    if (reelPrevBtn) reelPrevBtn.disabled = activeReelIdx === 0;
+    if (reelNextBtn) reelNextBtn.disabled = activeReelIdx === reelSlides.length - 1;
+  }
+
+  function goToReel(nextIdx, autoPlayIfActive = true) {
+    const clamped = Math.max(0, Math.min(reelSlides.length - 1, nextIdx));
+    const changed = clamped !== activeReelIdx;
+    activeReelIdx = clamped;
+    applyReelPositions(0);
+
+    if (changed && reelSwipeCue) reelSwipeCue.classList.add('is-gone');
+
+    tourVideos.forEach((v, i) => {
+      if (i !== activeReelIdx && !v.paused) v.pause();
+    });
+
+    if (autoPlayIfActive && userHasPlayedReel) {
+      const activeVideo = reelSlides[activeReelIdx]?.querySelector('.tour-video');
+      activeVideo?.play().catch(() => {});
+    }
+    syncReelVideoStates();
+  }
+
+  function toggleActiveReelPlayback(slide) {
+    const video = slide?.querySelector('.tour-video');
+    if (!video) return;
+    if (video.paused || video.ended) {
+      userHasPlayedReel = true;
       tourVideos.forEach((other) => {
         if (other !== video && !other.paused) other.pause();
       });
+      video.muted = globalReelMuted;
       video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+    syncReelVideoStates();
+  }
+
+  if (reelDeck && reelSlides.length > 0) {
+    applyReelPositions(0);
+
+    reelPrevBtn?.addEventListener('click', () => goToReel(activeReelIdx - 1));
+    reelNextBtn?.addEventListener('click', () => goToReel(activeReelIdx + 1));
+    reelTrackBtns.forEach((btn) => {
+      btn.addEventListener('click', () => goToReel(Number(btn.dataset.reelIndex || 0)));
     });
-    video.addEventListener('play', () => {
-      tourVideos.forEach((other) => {
-        if (other !== video && !other.paused) other.pause();
+
+    reelSlides.forEach((slide) => {
+      const video = slide.querySelector('.tour-video');
+      const overlay = slide.querySelector('.video-play-overlay');
+      const playToggleBtn = slide.querySelector('[data-reel-playtoggle]');
+      const muteBtn = slide.querySelector('[data-reel-mute]');
+
+      overlay?.addEventListener('click', (e) => {
+        if (reelDeck.dataset.justDragged === '1') return;
+        e.stopPropagation();
+        toggleActiveReelPlayback(slide);
       });
-      overlay?.classList.add('is-hidden');
+      playToggleBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleActiveReelPlayback(slide);
+      });
+      muteBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        globalReelMuted = !globalReelMuted;
+        syncReelVideoStates();
+      });
+      video?.addEventListener('play', syncReelVideoStates);
+      video?.addEventListener('pause', syncReelVideoStates);
+      video?.addEventListener('ended', syncReelVideoStates);
     });
-    video.addEventListener('pause', () => {
-      if (video.currentTime === 0 || video.ended) {
-        overlay?.classList.remove('is-hidden');
+
+    // Pointer / Touch Vertical Swipe Gesture with Rubber-Band Physics
+    let dragStartY = 0;
+    let dragDeltaY = 0;
+    let isPointerDown = false;
+    let pointerMoved = false;
+
+    const onDragStart = (clientY, target) => {
+      if (target?.closest('.reel-slide-tools')) return;
+      isPointerDown = true;
+      pointerMoved = false;
+      dragStartY = clientY;
+      dragDeltaY = 0;
+      reelDeck.dataset.justDragged = '0';
+      reelDeck.classList.add('is-dragging');
+    };
+
+    const onDragMove = (clientY) => {
+      if (!isPointerDown) return;
+      let delta = clientY - dragStartY;
+      if (Math.abs(delta) > 8) pointerMoved = true;
+      // Add subtle edge resistance at top of clip 1 and bottom of last clip
+      if ((activeReelIdx === 0 && delta > 0) || (activeReelIdx === reelSlides.length - 1 && delta < 0)) {
+        delta *= 0.28;
+      }
+      dragDeltaY = delta;
+      applyReelPositions(dragDeltaY);
+    };
+
+    const onDragEnd = () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      reelDeck.classList.remove('is-dragging');
+      const threshold = 54;
+      if (pointerMoved) {
+        reelDeck.dataset.justDragged = '1';
+        setTimeout(() => {
+          reelDeck.dataset.justDragged = '0';
+        }, 180);
+      }
+      if (dragDeltaY < -threshold && activeReelIdx < reelSlides.length - 1) {
+        goToReel(activeReelIdx + 1);
+      } else if (dragDeltaY > threshold && activeReelIdx > 0) {
+        goToReel(activeReelIdx - 1);
+      } else {
+        applyReelPositions(0);
+      }
+    };
+
+    reelDeck.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || e.target?.closest('.reel-slide-tools')) return;
+      e.preventDefault();
+      onDragStart(e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => onDragMove(e.clientY));
+    window.addEventListener('mouseup', onDragEnd);
+
+    reelDeck.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1) onDragStart(e.touches[0].clientY, e.target);
+      },
+      { passive: true }
+    );
+    reelDeck.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isPointerDown || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - dragStartY;
+        if (Math.abs(dy) > 10) e.preventDefault();
+        onDragMove(e.touches[0].clientY);
+      },
+      { passive: false }
+    );
+    reelDeck.addEventListener('touchend', onDragEnd);
+    reelDeck.addEventListener('touchcancel', onDragEnd);
+
+    // Tap active slide body to pause/play when overlay is hidden
+    reelDeck.addEventListener('click', (e) => {
+      if (reelDeck.dataset.justDragged === '1') return;
+      if (e.target.closest('.reel-slide-tools') || e.target.closest('.video-play-overlay')) return;
+      toggleActiveReelPlayback(reelSlides[activeReelIdx]);
+    });
+
+    // Keyboard Up/Down arrow navigation when deck is focused
+    reelDeck.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        goToReel(activeReelIdx + 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        goToReel(activeReelIdx - 1);
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleActiveReelPlayback(reelSlides[activeReelIdx]);
       }
     });
-    video.addEventListener('ended', () => {
-      overlay?.classList.remove('is-hidden');
-    });
-  });
+  }
 
   // --- PHOTO LIGHTBOX ---
   document.querySelectorAll('[data-lightbox]').forEach((btn) => {
