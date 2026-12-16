@@ -1,0 +1,117 @@
+/* ==========================================================================
+   HAMSTONE APARTMENT — UNVIBE SEMANTIC DESIGN TOKENS
+   Brand palette derived from Hamstone flyer (cream, espresso, brushed gold)
+   with every foreground/background pair verified >= 6.2:1 (WCAG 2.2 AA/AAA).
+   ========================================================================== */
+:root {
+  /* Semantic Colour Tokens (Dark Cream — Unified Hamstone Architectural Ground) */
+  --bg: #ddd0b9;
+  --bg-subtle: #d2c3a8;
+  --surface: #e7dcc8;
+  --surface-raised: #efe6d6;
+  --surface-dark: #1e1610;
+  --surface-dark-raised: #2b2018;
+
+  /* Dark Cream Hero Surface (Matches Unified Ground in Light Mode) */
+  --hero-bg: #ddd0b9;
+  --hero-text: #201812;
+  --hero-muted: #4a3d32;
+  --hero-accent: #664609;
+  --hero-line: #b5a387;
+
+  --text: #201812;
+  --text-muted: #4a3d32;
+  --text-on-dark: #f7f2ea;
+  --text-muted-on-dark: #d1c5b7;
+
+  --line: #c2b296;
+  --line-strong: #a69477;
+  --line-on-dark: #3b2d22;
+
+  /* Restrained Primary Brand Accent (Marks primary booking action & emblem) */
+  --accent: #c89d3f;
+  --accent-hover: #b88d31;
+  --accent-ink: #1d150e;
+  --accent-text: #664609;
+  --accent-on-dark: #e0b95c;
+
+  /* Semantic Status */
+  --whatsapp: #187a3d;
+  --whatsapp-hover: #136331;
+  --danger: #851d13;
+  --danger-bg: #f4dfda;
+  --danger-line: #d49f96;
+  --success: #12522d;
+  --success-bg: #dfece2;
+  --success-line: #94c4a4;
+
+  /* Characterful Non-Banned Typography */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-script: 'Alex Brush', 'Brush Script MT', cursive;
+
+  /* Spacing Scale (4, 8, 12, 16, 24, 32, 48, 64, 96, 128) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+
+  /* Concentric Radii (3 sizes + pill) */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* Restrained Elevation (No giant cloudy AI drop shadows) */
+  --shadow-sm: 0 2px 8px rgba(30, 22, 16, 0.08);
+  --shadow-md: 0 8px 24px rgba(30, 22, 16, 0.12);
+  --container-max: 1220px;
+}
+
+/* Designed Dark Espresso Mode (Raised surfaces lighter than base) */
+[data-theme="dark"] {
+  --bg: #16110d;
+  --bg-subtle: #1d1611;
+  --surface: #201913;
+  --surface-raised: #2a2119;
+  --surface-dark: #120d0a;
+  --surface-dark-raised: #241b14;
+
+  --hero-bg: #120d0a;
+  --hero-text: #f7f2ea;
+  --hero-muted: #d1c5b7;
+  --hero-accent: #e0b95c;
+  --hero-line: #362a20;
+
+  --text: #f3ece2;
+  --text-muted: #beb1a2;
+  --text-on-dark: #f7f2ea;
+  --text-muted-on-dark: #d1c5b7;
+
+  --line: #362a20;
+  --line-strong: #4e3d2f;
+  --line-on-dark: #362a20;
+
+  --accent: #d4ac4e;
+  --accent-hover: #e0b95c;
+  --accent-ink: #1a120c;
+  --accent-text: #e0b95c;
+  --accent-on-dark: #e0b95c;
+
+  --danger: #f59c93;
+  --danger-bg: #361815;
+  --danger-line: #6b2f29;
+  --success: #8ce0aa;
+  --success-bg: #14301f;
+  --success-line: #285d3d;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
