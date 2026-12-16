@@ -306,7 +306,9 @@
     const headerOffset = 78;
     const rect = el.getBoundingClientRect();
     const targetY = (window.scrollY || 0) + rect.top - headerOffset;
-    easedScrollTo(targetY, 820);
+    const dist = Math.abs(targetY - (window.scrollY || 0));
+    const dur = Math.min(920, Math.max(540, Math.round(dist * 0.45)));
+    easedScrollTo(targetY, dur);
   }
 
   document.addEventListener('click', (e) => {
@@ -320,14 +322,14 @@
     setMobileMenu(false);
     setContactFab(false);
     if (hash === '#top') {
-      easedScrollTo(0, 760);
+      easedScrollTo(0, 740);
     } else {
       easedScrollToElement(target);
     }
     if (history.replaceState) history.replaceState(null, '', hash);
   });
 
-  // --- SCROLL-REVEAL INTERSECTION OBSERVER (Staggered Entrance) ---
+  // --- SMOOTH STAGGERED SCROLL REVEALS ---
   let revealObserver = null;
 
   function initScrollReveals(root = document) {
@@ -344,66 +346,67 @@
             }
           });
         },
-        { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+        { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
       );
     }
 
-    const groups = [
-      { sel: '.trio-card', stagger: 95, type: 'scale' },
-      { sel: '.lifestyle-copy, .features-card', stagger: 120, type: 'up' },
-      { sel: '.feature-item', stagger: 55, type: 'up' },
-      { sel: '.video-reel-card', stagger: 100, type: 'scale' },
-      { sel: '.apartment-card', stagger: 95, type: 'scale' },
-      { sel: '.booking-form-card, .booking-summary-card', stagger: 110, type: 'up' },
-      { sel: '.tracker-card', stagger: 0, type: 'up' },
-      { sel: '.faq-item', stagger: 55, type: 'up' },
-      { sel: '.section-header', stagger: 0, type: 'up' },
-    ];
-
-    groups.forEach(({ sel, stagger, type }) => {
-      const nodes = root.querySelectorAll(sel);
-      nodes.forEach((el, idx) => {
-        if (el.dataset.revealBound) return;
-        el.dataset.revealBound = '1';
-        el.setAttribute('data-reveal', type);
-        if (stagger) el.style.setProperty('--reveal-delay', `${Math.min(idx, 5) * stagger}ms`);
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.92) {
-          el.classList.add('is-revealed');
-        } else {
-          revealObserver.observe(el);
-        }
-      });
+    const targets = root.querySelectorAll(
+      '.section-header, .gallery-card, .video-reel-card, .lifestyle-editorial, .features-panel, .apartment-row, .booking-form-card, .booking-summary-card, .tracker-card, .faq-item'
+    );
+    targets.forEach((el, idx) => {
+      if (el.dataset.revealBound) return;
+      el.dataset.revealBound = '1';
+      el.setAttribute('data-reveal', 'up');
+      el.style.setProperty('--reveal-delay', `${Math.min(idx % 3, 2) * 85}ms`);
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.94) {
+        el.classList.add('is-revealed');
+      } else {
+        revealObserver.observe(el);
+      }
     });
   }
 
-  // --- SCROLL HANDLERS (Sticky Header, Reading Progress Bar, Subtle Hero Parallax, Back To Top) ---
-  const heroBgImg = document.querySelector('.hero-bg-img');
-  let scrollTicking = false;
+  // --- SCROLL HANDLERS (Sticky Header, Progress Bar, Back To Top, Smooth Parallax & Nav Sync) ---
+  const heroBgImg = document.querySelector('.hero-media img');
+  const navLinks = Array.from(document.querySelectorAll('.main-nav a[href^="#"]'));
+  const navSections = navLinks
+    .map((a) => ({ link: a, el: document.querySelector(a.getAttribute('href')) }))
+    .filter((item) => item.el);
 
   function onScroll() {
     const y = window.scrollY || document.documentElement.scrollTop;
-    els.header?.classList.toggle('scrolled', y > 36);
+    els.header?.classList.toggle('scrolled', y > 24);
     if (els.backToTopBtn) els.backToTopBtn.hidden = y < 320;
 
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
     if (els.scrollProgressBar) els.scrollProgressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
-    if (heroBgImg && !prefersReducedMotion && y < 900 && !scrollTicking) {
-      scrollTicking = true;
-      requestAnimationFrame(() => {
-        heroBgImg.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
-        scrollTicking = false;
-      });
+    if (heroBgImg && !prefersReducedMotion && y < 1000) {
+      heroBgImg.style.transform = `translate3d(0, ${(y * 0.14).toFixed(1)}px, 0) scale(1.06)`;
     }
+
+    let currentHash = '';
+    for (const item of navSections) {
+      if (item.el.getBoundingClientRect().top <= 160) {
+        currentHash = item.link.getAttribute('href');
+      }
+    }
+    navLinks.forEach((a) => {
+      if (currentHash && a.getAttribute('href') === currentHash) {
+        a.setAttribute('aria-current', 'page');
+      } else {
+        a.removeAttribute('aria-current');
+      }
+    });
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   initScrollReveals();
 
   els.backToTopBtn?.addEventListener('click', () => {
-    easedScrollTo(0, 780);
+    easedScrollTo(0, 740);
   });
 
   // --- MOBILE MENU ---
@@ -451,14 +454,15 @@
   function buildSearchIndex() {
     const items = [];
     for (const apt of state.apartments) {
+      const cleanSize = String(apt.size_label || '').replace(/\s*[·•]\s*/g, ', ');
       items.push({
         title: apt.name,
-        subtitle: `${formatNaira(apt.nightly_rate)}/night · ${apt.size_label} · Max ${apt.max_guests} guests`,
+        subtitle: `${formatNaira(apt.nightly_rate)} per night, ${cleanSize}, up to ${apt.max_guests} guests`,
         category: 'Suite',
         keywords: `${apt.name} ${apt.subtitle} ${apt.description} suite apartment rate price`.toLowerCase(),
         action: () => {
           selectApartment(apt.id);
-          document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+          easedScrollToElement(document.getElementById('book'));
         },
       });
     }
@@ -473,13 +477,13 @@
       { title: 'Book Your Stay', subtitle: 'Direct online reservation sent to Admin & WhatsApp 08060023341', category: 'Action', target: '#book', keywords: 'book reserve reservation checkout dates' },
       { title: 'Check Reservation Status', subtitle: 'Track your HAM-XXXXXX booking reference live', category: 'Action', target: '#status', keywords: 'track status lookup reference booking' },
       { title: 'Location & Directions (Ede, Osun State)', subtitle: 'Surulere Housing Estate, Zone B, Country Home, Ede, Osun State', category: 'Location', target: '#location', keywords: 'location address map ede osun surulere housing estate country home' },
-      { title: 'Call or WhatsApp Reception', subtitle: 'Call 09021900499 · WhatsApp 08060023341', category: 'Contact', target: '#location', keywords: 'phone call whatsapp contact number 09021900499 08060023341' },
+      { title: 'Call or WhatsApp Reception', subtitle: 'Call 09021900499 or message WhatsApp 08060023341', category: 'Contact', target: '#location', keywords: 'phone call whatsapp contact number 09021900499 08060023341' },
     ];
 
     for (const s of staticEntries) {
       items.push({
         ...s,
-        action: () => document.querySelector(s.target)?.scrollIntoView({ behavior: 'smooth' }),
+        action: () => easedScrollToElement(document.querySelector(s.target)),
       });
     }
 
@@ -496,7 +500,7 @@
           const ans = faqEl.querySelector('.faq-answer');
           btn?.setAttribute('aria-expanded', 'true');
           if (ans) ans.hidden = false;
-          faqEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          easedScrollToElement(faqEl);
         },
       });
     });
@@ -512,7 +516,7 @@
       : index.slice(0, 7);
 
     if (matches.length === 0) {
-      els.siteSearchResults.innerHTML = `<div style="padding:1.4rem;text-align:center;color:var(--ink-500);font-size:0.9rem;">No results found for "<strong>${escapeHtml(query)}</strong>". Try searching for <em>WiFi</em>, <em>Bedroom</em>, <em>Ede</em>, or <em>Caution</em>.</div>`;
+      els.siteSearchResults.innerHTML = `<div style="padding:1.4rem;text-align:center;color:var(--text-muted);font-size:0.9375rem;">No results found for "<strong>${escapeHtml(query)}</strong>". Try searching for <em>WiFi</em>, <em>Bedroom</em>, <em>Ede</em>, or <em>Caution</em>.</div>`;
       return;
     }
 
@@ -703,23 +707,26 @@
     els.apartmentsGrid.innerHTML = state.apartments
       .map(
         (apt) => `
-      <article class="apartment-card ${apt.id === state.selectedApartmentId ? 'selected' : ''}" data-apt-id="${escapeHtml(apt.id)}">
+      <article class="apartment-row ${apt.id === state.selectedApartmentId ? 'selected' : ''}" data-apt-id="${escapeHtml(apt.id)}">
         <div class="apt-media">
-          <img src="${escapeHtml(apt.image_url)}" alt="${escapeHtml(apt.name)}" />
-          <div class="apt-price-badge">${formatNaira(apt.nightly_rate)} <span>/ night</span></div>
+          <img src="${escapeHtml(apt.image_url)}" alt="${escapeHtml(apt.name)}" width="960" height="720" />
         </div>
         <div class="apt-body">
-          <span class="apt-subtitle">${escapeHtml(apt.subtitle)}</span>
-          <h3 class="apt-name">${escapeHtml(apt.name)}</h3>
-          <div class="apt-meta">
-            <span>${escapeHtml(apt.size_label)}</span>
-            <span>Up to ${apt.max_guests} Guests</span>
-            <span>Caution ${formatNaira(apt.caution_fee)}</span>
+          <div>
+            <div class="apt-top-line">
+              <h3 class="apt-name">${escapeHtml(apt.name)}</h3>
+              <div class="suite-rate-figure">${formatNaira(apt.nightly_rate)} <span>/ night</span></div>
+            </div>
+            <p class="apt-specs">${escapeHtml(apt.subtitle)}, accommodates up to ${apt.max_guests} guests</p>
+            <p class="apt-desc">${escapeHtml(apt.description)}</p>
           </div>
-          <p class="apt-desc">${escapeHtml(apt.description)}</p>
-          <button type="button" class="btn btn-gold btn-block select-apt-btn" data-select-apt="${escapeHtml(apt.id)}">
-            Reserve This Suite
-          </button>
+          <div class="apt-actions">
+            <span class="apt-caution">Refundable caution deposit: ${formatNaira(apt.caution_fee)}</span>
+            <button type="button" class="btn select-apt-btn" data-select-apt="${escapeHtml(apt.id)}">
+              <span>Reserve this suite</span>
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
         </div>
       </article>
     `
@@ -738,7 +745,7 @@
     els.apartmentSelect.innerHTML = state.apartments
       .map(
         (apt) =>
-          `<option value="${escapeHtml(apt.id)}">${escapeHtml(apt.name)} — ${formatNaira(apt.nightly_rate)}/night (Max ${apt.max_guests} guests)</option>`
+          `<option value="${escapeHtml(apt.id)}">${escapeHtml(apt.name)} (${formatNaira(apt.nightly_rate)} per night, up to ${apt.max_guests} guests)</option>`
       )
       .join('');
 
@@ -749,7 +756,7 @@
     state.selectedApartmentId = aptId;
     els.apartmentSelect.value = aptId;
 
-    document.querySelectorAll('.apartment-card').forEach((card) => {
+    document.querySelectorAll('.apartment-row').forEach((card) => {
       card.classList.toggle('selected', card.dataset.aptId === aptId);
     });
 
@@ -801,8 +808,8 @@
       const upcomingCount = state.availability.booked.filter((b) => b.check_out >= today).length;
       els.summaryUrgencyNote.textContent =
         upcomingCount > 0
-          ? `In demand: ${upcomingCount} upcoming stay${upcomingCount > 1 ? 's' : ''} already booked for this suite — reserve today to secure your dates.`
-          : `Private boutique suite in Ede — reserve now to lock these dates immediately with instant WhatsApp confirmation.`;
+          ? `${upcomingCount} upcoming stay${upcomingCount > 1 ? 's are' : ' is'} already booked on this suite. Reserve today to hold your dates.`
+          : `Direct reservation for this suite in Ede, with immediate confirmation sent to reception.`;
     }
   }
 
@@ -921,7 +928,7 @@
 
     els.submitBookingBtn.disabled = true;
     els.submitBookingBtn.classList.add('is-loading');
-    els.submitBookingBtn.querySelector('.btn-label').textContent = 'CONFIRMING RESERVATION...';
+    els.submitBookingBtn.querySelector('.btn-label').textContent = 'Sending reservation…';
 
     try {
       const res = await fetch('/api/bookings', {
@@ -954,7 +961,7 @@
     } finally {
       els.submitBookingBtn.disabled = false;
       els.submitBookingBtn.classList.remove('is-loading');
-      els.submitBookingBtn.querySelector('.btn-label').textContent = 'CONFIRM & RESERVE STAY';
+      els.submitBookingBtn.querySelector('.btn-label').textContent = 'Confirm reservation';
     }
   });
 
@@ -966,15 +973,15 @@
       <div><span>Guest Name</span><strong>${escapeHtml(booking.guest_name)}</strong></div>
       <div><span>Check-in</span><strong>${escapeHtml(booking.check_in)}</strong></div>
       <div><span>Check-out</span><strong>${escapeHtml(booking.check_out)}</strong></div>
-      <div><span>Duration / Guests</span><strong>${booking.nights} night(s) · ${booking.guests} guest(s)</strong></div>
+      <div><span>Duration &amp; guests</span><strong>${booking.nights} night(s), ${booking.guests} guest(s)</strong></div>
       <div><span>Total Amount</span><strong>${formatNaira(booking.total_amount)}</strong></div>
     `;
 
     const adminDisplay = state.settings?.admin_whatsapp_display || '08060023341';
     els.modalWaStatus.textContent =
       whatsapp.status === 'sent'
-        ? `Auto-delivered to Admin WhatsApp (${adminDisplay})`
-        : `Logged on Admin Page · Click below to send via WhatsApp (${adminDisplay})`;
+        ? `Delivered to Hamstone WhatsApp (${adminDisplay})`
+        : `Saved with Hamstone Reception. Tap below to send via WhatsApp (${adminDisplay}).`;
     els.modalWaPreview.textContent = whatsapp.message_body;
     els.modalWaSendBtn.href = whatsapp.wa_link;
     els.modalWaSendBtn.textContent = `Send Booking Details to Admin WhatsApp (${adminDisplay})`;
@@ -1013,8 +1020,8 @@
       els.lookupResult.innerHTML = `
         <div class="tracker-result-grid">
           <div>
-            <strong>${escapeHtml(b.booking_ref)}</strong> — ${escapeHtml(b.apartment_name)}<br />
-            <span style="color:var(--ink-500);font-size:0.88rem;">Guest: ${escapeHtml(b.guest_name)} · ${escapeHtml(b.check_in)} to ${escapeHtml(b.check_out)} (${b.nights} nights) · ${formatNaira(b.total_amount)}</span>
+            <strong>${escapeHtml(b.booking_ref)}</strong>, ${escapeHtml(b.apartment_name)}<br />
+            <span style="color:var(--text-muted);font-size:0.875rem;">Guest: ${escapeHtml(b.guest_name)}, ${escapeHtml(b.check_in)} to ${escapeHtml(b.check_out)} (${b.nights} nights), ${formatNaira(b.total_amount)}</span>
           </div>
           <span class="status-pill status-${escapeHtml(b.status)}">${escapeHtml(b.status.replace('_', ' '))}</span>
         </div>
@@ -1041,7 +1048,7 @@
     els.apartmentsGrid.innerHTML = Array.from(
       { length: 3 },
       () =>
-        '<div class="skeleton-card"><div class="sk-media shimmer"></div><div class="sk-body"><div class="sk-line w-40 shimmer"></div><div class="sk-line w-80 shimmer"></div><div class="sk-line w-100 shimmer"></div><div class="sk-btn shimmer"></div></div></div>'
+        '<div class="skeleton-row"><div class="sk-media shimmer"></div><div class="sk-body"><div class="sk-line w-40 shimmer"></div><div class="sk-line w-80 shimmer"></div><div class="sk-line w-100 shimmer"></div></div></div>'
     ).join('');
   }
 

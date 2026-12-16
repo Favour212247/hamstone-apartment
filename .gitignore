@@ -1,0 +1,11 @@
+# Runtime SQLite database & local uploads
+data/*.db
+data/*.db-wal
+data/*.db-shm
+public/images/uploads/*
+!public/images/uploads/.gitkeep
+
+# Secrets & OS files
+.env
+.DS_Store
+node_modules/

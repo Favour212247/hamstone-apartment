@@ -211,7 +211,7 @@
   els.fabJumpBlockBtn?.addEventListener('click', () => {
     setAdminFab(false);
     switchTab('calendar');
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+    window.scrollTo({ top: 180, behavior: 'instant' });
   });
   document.addEventListener('click', (e) => {
     if (els.adminFabMenu && !els.adminFabMenu.hidden && !e.target.closest('.contact-fab-wrap')) {
@@ -219,9 +219,9 @@
     }
   });
 
-  // --- SILKY EASED SMOOTH SCROLL + SCROLL PROGRESS + REVEALS ---
+  // --- SUBTLE EASED SCROLL + REVEALS (Rule 9: <= 400ms, <= 12px) ---
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function easedScrollToTop(duration = 680) {
+  function easedScrollToTop(duration = 400) {
     if (prefersReducedMotion) return window.scrollTo(0, 0);
     const startY = window.scrollY || document.documentElement.scrollTop || 0;
     if (startY < 2) return;
@@ -240,7 +240,7 @@
     document.documentElement.classList.add('reveal-ready');
     document.querySelectorAll('.stat-card, .panel-card').forEach((el, idx) => {
       el.setAttribute('data-reveal', 'up');
-      el.style.setProperty('--reveal-delay', `${Math.min(idx, 4) * 65}ms`);
+      el.style.setProperty('--reveal-delay', `${Math.min(idx, 3) * 45}ms`);
       requestAnimationFrame(() => el.classList.add('is-revealed'));
     });
   }
@@ -255,22 +255,30 @@
   }
   window.addEventListener('scroll', onAdminScroll, { passive: true });
   onAdminScroll();
-  els.adminBackToTop?.addEventListener('click', () => easedScrollToTop(720));
+  els.adminBackToTop?.addEventListener('click', () => easedScrollToTop(400));
   els.printAdminBtn?.addEventListener('click', () => window.print());
 
   // --- TAB SWITCHING ---
   const tabTitles = {
-    bookings: 'Reservations Overview',
-    whatsapp: 'WhatsApp Reservation Feed',
-    apartments: 'Suites & Nightly Rates',
-    calendar: 'Availability & Date Holds',
-    settings: 'Desk & WhatsApp Settings',
+    bookings: 'Reservations overview',
+    whatsapp: 'WhatsApp reservation feed',
+    apartments: 'Suites & nightly rates',
+    calendar: 'Availability & date holds',
+    settings: 'Desk & WhatsApp settings',
   };
 
   function switchTab(tab) {
-    document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('[data-tab]').forEach((b) => {
+      const isCurrent = b.dataset.tab === tab;
+      b.classList.toggle('active', isCurrent);
+      if (isCurrent) {
+        b.setAttribute('aria-current', 'page');
+      } else {
+        b.removeAttribute('aria-current');
+      }
+    });
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
-    if (els.pageTitle) els.pageTitle.textContent = tabTitles[tab] || 'Reception Desk';
+    if (els.pageTitle) els.pageTitle.textContent = tabTitles[tab] || 'Reception desk';
     setMobileDrawer(false);
   }
 
@@ -283,8 +291,8 @@
     const items = [];
     for (const b of state.overview?.bookings || []) {
       items.push({
-        title: `${b.booking_ref} — ${b.guest_name}`,
-        subtitle: `${b.apartment_name} · ${b.check_in} → ${b.check_out} · ${formatNaira(b.total_amount)} (${b.status})`,
+        title: `${b.booking_ref}, ${b.guest_name}`,
+        subtitle: `${b.apartment_name}, ${b.check_in} to ${b.check_out}, ${formatNaira(b.total_amount)} (${b.status})`,
         category: 'Booking',
         keywords: `${b.booking_ref} ${b.guest_name} ${b.guest_phone} ${b.guest_email} ${b.apartment_name} ${b.status}`.toLowerCase(),
         action: () => {
@@ -296,7 +304,7 @@
     for (const apt of state.overview?.apartments || []) {
       items.push({
         title: apt.name,
-        subtitle: `${formatNaira(apt.nightly_rate)}/night · Max ${apt.max_guests} guests`,
+        subtitle: `${formatNaira(apt.nightly_rate)} per night, up to ${apt.max_guests} guests`,
         category: 'Suite',
         keywords: `${apt.name} ${apt.subtitle} rate price suite`.toLowerCase(),
         action: () => switchTab('apartments'),
@@ -323,7 +331,7 @@
       : index.slice(0, 7);
 
     if (!hits.length) {
-      els.adminModalSearchResults.innerHTML = `<div style="padding:1.3rem;text-align:center;color:var(--ink-600);">No matches for "<strong>${escapeHtml(query)}</strong>".</div>`;
+      els.adminModalSearchResults.innerHTML = `<div style="padding:1.3rem;text-align:center;color:var(--text-muted);">No matches for "<strong>${escapeHtml(query)}</strong>".</div>`;
       return;
     }
 
@@ -655,12 +663,12 @@
         </td>
         <td>
           <strong>${escapeHtml(b.guest_name)}</strong>
-          <div class="muted">${escapeHtml(b.guest_phone)} · WhatsApp ${escapeHtml(b.guest_whatsapp)}</div>
+          <div class="muted">${escapeHtml(b.guest_phone)}, WhatsApp ${escapeHtml(b.guest_whatsapp)}</div>
           <div class="muted">${escapeHtml(b.guest_email)}</div>
         </td>
         <td>
           <strong>${escapeHtml(b.apartment_name)}</strong>
-          <div class="muted">${escapeHtml(b.check_in)} &rarr; ${escapeHtml(b.check_out)} (${b.nights}n · ${b.guests}g)</div>
+          <div class="muted">${escapeHtml(b.check_in)} &rarr; ${escapeHtml(b.check_out)} (${b.nights} nights, ${b.guests} guests)</div>
           ${b.special_requests ? `<div class="muted" style="max-width:220px;">Note: ${escapeHtml(b.special_requests)}</div>` : ''}
         </td>
         <td>
@@ -674,9 +682,9 @@
         <td class="no-print">
           <div class="row-actions">
             <button type="button" class="btn btn-outline btn-xs" data-open-detail="${b.id}">Details</button>
-            ${b.status === 'pending' ? `<button type="button" class="btn btn-gold btn-xs" data-quick-confirm="${b.id}">Approve</button>` : ''}
-            <a href="${escapeHtml(b.guest_whatsapp_reply_link)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-xs">Message Guest</a>
-            <a href="${escapeHtml(b.whatsapp_link)}" target="_blank" rel="noopener" class="btn btn-outline btn-xs">Send to Desk</a>
+            ${b.status === 'pending' ? `<button type="button" class="btn btn-primary btn-xs" data-quick-confirm="${b.id}">Approve</button>` : ''}
+            <a href="${escapeHtml(b.guest_whatsapp_reply_link)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-xs">Message guest</a>
+            <a href="${escapeHtml(b.whatsapp_link)}" target="_blank" rel="noopener" class="btn btn-outline btn-xs">Send to desk</a>
             <button type="button" class="btn btn-danger btn-xs" data-delete-booking="${b.id}" data-delete-ref="${escapeHtml(b.booking_ref)}">Remove</button>
           </div>
         </td>
@@ -727,7 +735,7 @@
     state.activeBookingId = id;
     els.detailRef.textContent = b.booking_ref;
     els.detailGuestName.textContent = b.guest_name;
-    els.detailSuiteInfo.textContent = `${b.apartment_name} · ${b.check_in} to ${b.check_out} (${b.nights} night(s), ${b.guests} guest(s))`;
+    els.detailSuiteInfo.textContent = `${b.apartment_name}, ${b.check_in} to ${b.check_out} (${b.nights} night(s), ${b.guests} guest(s))`;
     const utmStr = formatUtmSummary(b.utm) || 'Direct / Organic';
     els.detailGrid.innerHTML = `
       <div><span>Phone</span><strong>${escapeHtml(b.guest_phone)}</strong></div>
@@ -925,7 +933,7 @@
         <div class="wa-log-top">
           <div>
             <strong>${escapeHtml(log.booking_ref || 'ALERT')}</strong>
-            <span class="muted"> &rarr; ${escapeHtml(log.recipient)} via ${escapeHtml(log.provider)} · ${escapeHtml(log.created_at)}</span>
+            <span class="muted"> &rarr; ${escapeHtml(log.recipient)} via ${escapeHtml(log.provider)}, ${escapeHtml(log.created_at)}</span>
           </div>
           <span class="status-pill ${log.status === 'sent' ? 'status-confirmed' : log.status === 'failed' ? 'status-cancelled' : 'status-pending'}">
             ${escapeHtml(log.status.replace(/_/g, ' '))}
@@ -974,41 +982,41 @@
       .map(
         (apt) => `
       <form class="suite-edit-card" data-edit-apt="${escapeHtml(apt.id)}">
-        <img src="${escapeHtml(apt.image_url)}" alt="${escapeHtml(apt.name)}" />
+        <img src="${escapeHtml(apt.image_url)}" alt="${escapeHtml(apt.name)}" width="960" height="720" />
         <div class="suite-edit-body">
           <div class="field">
-            <label>Suite Name</label>
+            <label>Suite name</label>
             <input type="text" name="name" value="${escapeHtml(apt.name)}" required />
           </div>
           <div class="field-row">
             <div class="field">
-              <label>Nightly Rate (₦)</label>
+              <label>Nightly rate (₦)</label>
               <input type="number" name="nightly_rate" value="${apt.nightly_rate}" min="0" required />
             </div>
             <div class="field">
-              <label>Caution Fee (₦)</label>
+              <label>Caution fee (₦)</label>
               <input type="number" name="caution_fee" value="${apt.caution_fee}" min="0" required />
             </div>
           </div>
           <div class="field-row">
             <div class="field">
-              <label>Max Guests</label>
+              <label>Max guests</label>
               <input type="number" name="max_guests" value="${apt.max_guests}" min="1" max="16" required />
             </div>
             <div class="field">
               <label>Visibility</label>
               <select name="is_active">
-                <option value="1" ${apt.is_active ? 'selected' : ''}>Active (Bookable)</option>
+                <option value="1" ${apt.is_active ? 'selected' : ''}>Active (bookable)</option>
                 <option value="0" ${!apt.is_active ? 'selected' : ''}>Hidden</option>
               </select>
             </div>
           </div>
           <div class="field">
-            <label>Replace Photo (Optional)</label>
+            <label>Replace photo (optional)</label>
             <input type="file" name="photo_file" accept="image/jpeg,image/png,image/webp" />
           </div>
           <div class="suite-card-footer-btns">
-            <button type="submit" class="btn btn-gold btn-sm">Update Suite</button>
+            <button type="submit" class="btn btn-primary btn-sm">Update suite</button>
             <button type="button" class="btn btn-danger btn-sm" data-delete-apt="${escapeHtml(apt.id)}" data-delete-apt-name="${escapeHtml(apt.name)}">Delete</button>
           </div>
         </div>
@@ -1085,7 +1093,7 @@
       <div class="blocked-item">
         <div>
           <strong>${escapeHtml(b.apartment_name || b.apartment_id)}</strong>
-          <div class="muted">${escapeHtml(b.start_date)} &rarr; ${escapeHtml(b.end_date)} · ${escapeHtml(b.reason)}</div>
+          <div class="muted">${escapeHtml(b.start_date)} &rarr; ${escapeHtml(b.end_date)}, ${escapeHtml(b.reason)}</div>
         </div>
         <button type="button" class="btn btn-danger btn-xs" data-unblock="${b.id}">Release</button>
       </div>
