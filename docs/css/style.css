@@ -612,6 +612,7 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
 .cinema-rail-stage {
   position: relative;
   width: 100%;
+  perspective: 1400px;
 }
 
 .cinema-rail {
@@ -620,6 +621,24 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   gap: 20px;
   width: 100%;
   outline: none;
+  cursor: grab;
+  user-select: none;
+  will-change: transform;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cinema-rail.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+@keyframes cinemaSheen {
+  0% { transform: translateX(-135%) skewX(-18deg); opacity: 0; }
+  22% { opacity: 0.72; }
+  100% { transform: translateX(155%) skewX(-18deg); opacity: 0; }
+}
+@keyframes captionGlideIn {
+  0% { opacity: 0.35; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .cinema-card {
@@ -629,31 +648,61 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   flex-direction: column;
   gap: var(--s-3);
   cursor: pointer;
-  transition: flex 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  transform-origin: center center;
+  will-change: flex, transform;
+  transition:
+    flex 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.64s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.42s ease;
+}
+.cinema-card.is-before {
+  transform: scale(0.965) rotateY(4deg);
+}
+.cinema-card.is-after {
+  transform: scale(0.965) rotateY(-4deg);
 }
 .cinema-card.is-active {
-  flex: 2.75 1 0%;
+  flex: 2.85 1 0%;
+  transform: scale(1) rotateY(0deg);
 }
 
 .cinema-media {
   position: relative;
   width: 100%;
-  height: 450px;
+  height: 455px;
   border-radius: 22px;
   overflow: hidden;
   background: var(--surface-dark);
   border: 3px solid var(--surface-raised);
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.32s ease, box-shadow 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    border-color 0.36s ease,
+    box-shadow 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.52s cubic-bezier(0.16, 1, 0.3, 1);
   isolation: isolate;
 }
-.cinema-card:hover .cinema-media {
+.cinema-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  width: 55%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 245, 214, 0.38) 50%, transparent 100%);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+  opacity: 0;
+}
+.cinema-card.just-activated .cinema-media::after {
+  animation: cinemaSheen 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.cinema-card:hover:not(.is-active) .cinema-media {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
 }
 .cinema-card.is-active .cinema-media {
   border-color: var(--accent);
-  box-shadow: 0 22px 48px rgba(24, 17, 12, 0.28);
+  box-shadow: 0 26px 56px rgba(24, 17, 12, 0.32), 0 0 0 1px rgba(200, 157, 63, 0.25);
 }
 
 .tour-video {
@@ -661,14 +710,21 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
-}
-.cinema-card:not(.is-active) .tour-video {
-  filter: brightness(0.82);
+  pointer-events: none;
+  will-change: transform, filter;
+  transform: scale(1.07);
+  filter: brightness(0.76) saturate(0.86);
+  transition:
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .cinema-card:hover:not(.is-active) .tour-video {
-  filter: brightness(0.94);
+  filter: brightness(0.92) saturate(0.96);
   transform: scale(1.03);
+}
+.cinema-card.is-active .tour-video {
+  transform: scale(1);
+  filter: brightness(1) saturate(1.04);
 }
 
 .cinema-media-vignette {
@@ -693,9 +749,9 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.cinema-top-play:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); transform: scale(1.08); }
+.cinema-top-play:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); transform: scale(1.1); }
 .cinema-top-play .icon-pause { display: none; }
 .cinema-card.is-playing .cinema-top-play .icon-play { display: none; }
 .cinema-card.is-playing .cinema-top-play .icon-pause { display: block; }
@@ -712,12 +768,13 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   color: var(--text-on-dark);
   cursor: pointer;
   opacity: 0;
+  transform: scale(0.92);
   pointer-events: none;
-  transition: opacity 0.26s ease;
+  transition: opacity 0.32s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.cinema-card.is-active .video-play-overlay { opacity: 1; pointer-events: auto; }
+.cinema-card.is-active .video-play-overlay { opacity: 1; transform: scale(1); pointer-events: auto; }
 .cinema-card.is-playing .video-play-overlay,
-.video-play-overlay.is-hidden { opacity: 0; pointer-events: none; }
+.video-play-overlay.is-hidden { opacity: 0; transform: scale(1.08); pointer-events: none; }
 
 .play-ring {
   width: 68px;
@@ -728,9 +785,9 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   display: grid;
   place-items: center;
   box-shadow: 0 12px 30px rgba(200, 157, 63, 0.44);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.video-play-overlay:hover .play-ring { transform: scale(1.09); }
+.video-play-overlay:hover .play-ring { transform: scale(1.1); }
 
 .cinema-mute-btn {
   position: absolute;
@@ -748,18 +805,36 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   place-items: center;
   cursor: pointer;
   opacity: 0;
+  transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+  transition: opacity 0.3s ease, transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease;
 }
-.cinema-card.is-active .cinema-mute-btn { opacity: 1; pointer-events: auto; }
+.cinema-card.is-active .cinema-mute-btn { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .cinema-mute-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .cinema-mute-btn .icon-sound-off { display: none; }
 .cinema-card.is-muted .cinema-mute-btn .icon-sound-on { display: none; }
 .cinema-card.is-muted .cinema-mute-btn .icon-sound-off { display: block; }
 
 .cinema-meta {
-  padding: 2px 4px;
-  transition: opacity 0.24s ease;
+  position: relative;
+  padding: 4px 4px 10px;
+  transition: opacity 0.3s ease;
+}
+.cinema-meta::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  bottom: 0;
+  width: 52px;
+  height: 2.5px;
+  border-radius: var(--r-pill);
+  background: var(--accent-text);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cinema-card.is-active .cinema-meta::after {
+  transform: scaleX(1);
 }
 .cinema-meta h3 {
   font-family: var(--font-display);
@@ -779,7 +854,12 @@ code, .code-num, #modalBookingRef, #lookupRefInput { font-family: var(--font-mon
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cinema-card.is-active .cinema-meta h3 { color: var(--text); }
+.cinema-card.just-activated .cinema-meta h3 {
+  animation: captionGlideIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.cinema-card.just-activated .cinema-meta span {
+  animation: captionGlideIn 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
 
 .reel-nav-btn {
   width: 46px;

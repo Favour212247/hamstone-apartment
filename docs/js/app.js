@@ -608,10 +608,21 @@
 
   function setActiveCinemaCard(nextIdx, autoPreview = false) {
     const clamped = Math.max(0, Math.min(cinemaCards.length - 1, nextIdx));
+    const changed = clamped !== activeReelIdx;
     activeReelIdx = clamped;
 
     cinemaCards.forEach((card, i) => {
-      card.classList.toggle('is-active', i === activeReelIdx);
+      const isAct = i === activeReelIdx;
+      card.classList.toggle('is-active', isAct);
+      card.classList.toggle('is-before', i < activeReelIdx);
+      card.classList.toggle('is-after', i > activeReelIdx);
+      if (isAct && changed) {
+        card.classList.remove('just-activated');
+        void card.offsetWidth;
+        card.classList.add('just-activated');
+      } else if (!isAct) {
+        card.classList.remove('just-activated');
+      }
     });
     reelTopBars.forEach((bar, i) => bar.classList.toggle('is-active', i === activeReelIdx));
     if (reelCounter) reelCounter.textContent = `${activeReelIdx + 1} / ${cinemaCards.length}`;
@@ -676,9 +687,9 @@
       const topPlayBtn = card.querySelector('[data-reel-playtoggle]');
       const muteBtn = card.querySelector('[data-reel-mute]');
 
-      // Desktop Netflix-style smooth horizontal expand on hover
+      // Desktop smooth horizontal expand on hover
       card.addEventListener('mouseenter', () => {
-        if (window.innerWidth <= 980) return;
+        if (window.innerWidth <= 980 || cinemaRail.classList.contains('is-dragging')) return;
         clearTimeout(hoverTimer);
         hoverTimer = setTimeout(() => {
           if (idx !== activeReelIdx) setActiveCinemaCard(idx, true);
@@ -687,6 +698,7 @@
       card.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
 
       overlay?.addEventListener('click', (e) => {
+        if (cinemaRail.dataset.justDragged === '1') return;
         e.stopPropagation();
         toggleCinemaPlayback(card, idx);
       });
@@ -701,6 +713,7 @@
         syncCinemaVideos();
       });
       card.addEventListener('click', (e) => {
+        if (cinemaRail.dataset.justDragged === '1') return;
         if (e.target.closest('button')) return;
         if (idx !== activeReelIdx) {
           setActiveCinemaCard(idx, true);
@@ -714,12 +727,85 @@
       video?.addEventListener('ended', syncCinemaVideos);
     });
 
-    // Sync active dot/counter when swiping horizontally on mobile
+    // Desktop Horizontal Drag / Swipe Physics across the Rail
+    let dragStartX = 0;
+    let dragDeltaX = 0;
+    let isDraggingRail = false;
+    let didDragMove = false;
+
+    cinemaRail.addEventListener('mousedown', (e) => {
+      if (window.innerWidth <= 980 || e.button !== 0 || e.target.closest('.cinema-top-play, .cinema-mute-btn')) return;
+      e.preventDefault();
+      isDraggingRail = true;
+      didDragMove = false;
+      dragStartX = e.clientX;
+      dragDeltaX = 0;
+      cinemaRail.dataset.justDragged = '0';
+      cinemaRail.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingRail) return;
+      let dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 8) didDragMove = true;
+      if ((activeReelIdx === 0 && dx > 0) || (activeReelIdx === cinemaCards.length - 1 && dx < 0)) {
+        dx *= 0.25;
+      }
+      dragDeltaX = dx;
+      const pull = Math.max(-52, Math.min(52, dx * 0.24));
+      cinemaRail.style.transform = `translate3d(${pull.toFixed(1)}px, 0, 0)`;
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDraggingRail) return;
+      isDraggingRail = false;
+      cinemaRail.classList.remove('is-dragging');
+      cinemaRail.style.transform = '';
+      if (didDragMove) {
+        cinemaRail.dataset.justDragged = '1';
+        setTimeout(() => {
+          cinemaRail.dataset.justDragged = '0';
+        }, 180);
+      }
+      if (dragDeltaX < -48 && activeReelIdx < cinemaCards.length - 1) {
+        setActiveCinemaCard(activeReelIdx + 1, true);
+      } else if (dragDeltaX > 48 && activeReelIdx > 0) {
+        setActiveCinemaCard(activeReelIdx - 1, true);
+      }
+    });
+
+    // Mobile Horizontal Swipe Scroll-Linked 3D Depth & Scale Animation
+    let mobileScrollRaf = null;
     let scrollSyncTimer = null;
+
+    function updateMobileSwipeAnimation() {
+      mobileScrollRaf = null;
+      if (window.innerWidth > 980) {
+        cinemaCards.forEach((card) => {
+          card.style.transform = '';
+          card.style.opacity = '';
+        });
+        return;
+      }
+      const railCenter = cinemaRail.scrollLeft + cinemaRail.clientWidth / 2;
+      const cardSpan = Math.max(240, cinemaCards[0]?.offsetWidth || 300);
+      cinemaCards.forEach((card) => {
+        const cardCenter = card.offsetLeft + card.clientWidth / 2;
+        const norm = (cardCenter - railCenter) / cardSpan;
+        const absN = Math.min(1.2, Math.abs(norm));
+        const scale = 1 - absN * 0.08;
+        const rotY = Math.max(-10, Math.min(10, -norm * 8));
+        const opacity = 1 - absN * 0.24;
+        card.style.transform = `scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg)`;
+        card.style.opacity = opacity.toFixed(2);
+      });
+    }
+
     cinemaRail.addEventListener(
       'scroll',
       () => {
         if (window.innerWidth > 980) return;
+        if (!mobileScrollRaf) mobileScrollRaf = requestAnimationFrame(updateMobileSwipeAnimation);
         clearTimeout(scrollSyncTimer);
         scrollSyncTimer = setTimeout(() => {
           const center = cinemaRail.scrollLeft + cinemaRail.clientWidth / 2;
@@ -734,10 +820,12 @@
             }
           });
           if (closest !== activeReelIdx) setActiveCinemaCard(closest, false);
-        }, 90);
+        }, 100);
       },
       { passive: true }
     );
+    window.addEventListener('resize', updateMobileSwipeAnimation, { passive: true });
+    updateMobileSwipeAnimation();
 
     // Keyboard Left/Right navigation
     cinemaRail.addEventListener('keydown', (e) => {
