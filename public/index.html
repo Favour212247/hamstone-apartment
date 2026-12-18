@@ -24,8 +24,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/tokens.css?v=19" />
-  <link rel="stylesheet" href="/css/style.css?v=19" />
+  <link rel="stylesheet" href="/css/tokens.css?v=20" />
+  <link rel="stylesheet" href="/css/style.css?v=20" />
   <script>
     (function () {
       try {
@@ -232,150 +232,129 @@
       </div>
     </section>
 
-    <!-- VERTICAL SWIPE APARTMENT VIDEO REELS (Touch/Drag Vertical Swipe + 3D Spring Deck) -->
+    <!-- HORIZONTAL 3D SWIPE APARTMENT VIDEO CAROUSEL (Text Above + Horizontal Coverflow Stage) -->
     <section class="video-tour-section" id="tour">
       <div class="container">
-        <div class="reel-showcase-layout">
-          <div class="reel-info-col">
-            <h2 class="section-title">Walk through the apartment</h2>
-            <p class="section-desc">
-              Swipe up or down through unedited phone walkthroughs shot inside Hamstone Apartment so you can inspect the rooms, lighting, and finishes before reserving.
-            </p>
+        <div class="reel-header-above">
+          <h2 class="section-title">Walk through the apartment</h2>
+          <p class="section-desc">
+            Swipe left or right through unedited walkthroughs shot inside Hamstone Apartment so you can inspect the rooms, lighting, and finishes before reserving.
+          </p>
 
-            <div class="reel-playlist" id="reelPlaylist" role="tablist" aria-label="Apartment walkthrough clips">
-              <button type="button" class="reel-track-btn is-active" data-reel-index="0" role="tab" aria-selected="true">
-                <span class="reel-track-bar" aria-hidden="true"></span>
-                <span class="reel-track-copy">
-                  <strong>Living space &amp; lounge</strong>
+          <div class="reel-tabs-row" id="reelPlaylist" role="tablist" aria-label="Apartment walkthrough clips">
+            <button type="button" class="reel-tab-pill is-active" data-reel-index="0" role="tab" aria-selected="true">
+              Living space &amp; lounge
+            </button>
+            <button type="button" class="reel-tab-pill" data-reel-index="1" role="tab" aria-selected="false">
+              Full suite tour
+            </button>
+            <button type="button" class="reel-tab-pill" data-reel-index="2" role="tab" aria-selected="false">
+              Bedroom &amp; bath finishes
+            </button>
+          </div>
+        </div>
+
+        <div class="reel-horizontal-wrap">
+          <button type="button" class="reel-nav-btn reel-nav-left" id="reelPrevBtn" aria-label="Previous video" title="Previous clip">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+
+          <div class="reel-deck-horizontal" id="reelDeck" tabindex="0" aria-roledescription="carousel" aria-label="Horizontal video walkthrough carousel">
+            <article class="reel-slide is-active" data-slide-index="0">
+              <video class="tour-video" src="/videos/tour-1.mp4" poster="/images/living-room.jpg?v=6" playsinline loop preload="metadata" width="464" height="832"></video>
+              <button type="button" class="video-play-overlay" aria-label="Play Living space walkthrough video">
+                <span class="play-ring" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+                <span class="play-caption">Tap to play</span>
+              </button>
+              <div class="reel-slide-footer">
+                <div class="reel-slide-caption">
+                  <h3>Living space &amp; lounge</h3>
                   <span>Veined marble floors, velvet seating &amp; POP ceiling</span>
+                </div>
+                <div class="reel-slide-tools">
+                  <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
+                    <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  </button>
+                  <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
+                    <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="reel-slide is-next" data-slide-index="1">
+              <video class="tour-video" src="/videos/tour-2.mp4" poster="/images/bedroom.jpg?v=6" playsinline loop preload="metadata" width="576" height="1024"></video>
+              <button type="button" class="video-play-overlay" aria-label="Play Full suite walkthrough video">
+                <span class="play-ring" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 </span>
+                <span class="play-caption">Tap to play</span>
               </button>
-              <button type="button" class="reel-track-btn" data-reel-index="1" role="tab" aria-selected="false">
-                <span class="reel-track-bar" aria-hidden="true"></span>
-                <span class="reel-track-copy">
-                  <strong>Full suite tour</strong>
+              <div class="reel-slide-footer">
+                <div class="reel-slide-caption">
+                  <h3>Full suite tour</h3>
                   <span>Room-to-room walkthrough of the layout</span>
+                </div>
+                <div class="reel-slide-tools">
+                  <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
+                    <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  </button>
+                  <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
+                    <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="reel-slide is-far-next" data-slide-index="2">
+              <video class="tour-video" src="/videos/tour-3.mp4" poster="/images/bathroom.jpg?v=6" playsinline loop preload="metadata" width="464" height="832"></video>
+              <button type="button" class="video-play-overlay" aria-label="Play Finishes and bathroom walkthrough video">
+                <span class="play-ring" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 </span>
+                <span class="play-caption">Tap to play</span>
               </button>
-              <button type="button" class="reel-track-btn" data-reel-index="2" role="tab" aria-selected="false">
-                <span class="reel-track-bar" aria-hidden="true"></span>
-                <span class="reel-track-copy">
-                  <strong>Bedroom &amp; bath finishes</strong>
+              <div class="reel-slide-footer">
+                <div class="reel-slide-caption">
+                  <h3>Bedroom &amp; bath finishes</h3>
                   <span>King bedroom, bronze drapes &amp; glass rain shower</span>
-                </span>
-              </button>
-            </div>
-
-            <div class="reel-info-actions">
-              <a href="#book" class="btn btn-primary btn-lg">Book your stay</a>
-              <span class="reel-gesture-hint" id="reelGestureHint">Swipe up or drag vertically to switch clips</span>
-            </div>
-          </div>
-
-          <div class="reel-stage-col">
-            <div class="reel-stage-wrap">
-              <div class="reel-deck" id="reelDeck" tabindex="0" aria-roledescription="carousel" aria-label="Vertical video walkthrough reel">
-                <div class="reel-top-bars" id="reelTopBars" aria-hidden="true">
-                  <span class="is-active"></span>
-                  <span></span>
-                  <span></span>
                 </div>
-
-                <article class="reel-slide is-active" data-slide-index="0">
-                  <video class="tour-video" src="/videos/tour-1.mp4" poster="/images/living-room.jpg?v=6" playsinline loop preload="metadata" width="464" height="832"></video>
-                  <button type="button" class="video-play-overlay" aria-label="Play Living space walkthrough video">
-                    <span class="play-ring" aria-hidden="true">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                    </span>
-                    <span class="play-caption">Tap to play</span>
+                <div class="reel-slide-tools">
+                  <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
+                    <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
                   </button>
-                  <div class="reel-slide-footer">
-                    <div class="reel-slide-caption">
-                      <h3>Living space &amp; lounge</h3>
-                      <span>Hamstone Apartment, Ede</span>
-                    </div>
-                    <div class="reel-slide-tools">
-                      <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
-                        <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                      </button>
-                      <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
-                        <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                        <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <article class="reel-slide is-next" data-slide-index="1">
-                  <video class="tour-video" src="/videos/tour-2.mp4" poster="/images/bedroom.jpg?v=6" playsinline loop preload="metadata" width="576" height="1024"></video>
-                  <button type="button" class="video-play-overlay" aria-label="Play Full suite walkthrough video">
-                    <span class="play-ring" aria-hidden="true">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                    </span>
-                    <span class="play-caption">Tap to play</span>
+                  <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
+                    <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
                   </button>
-                  <div class="reel-slide-footer">
-                    <div class="reel-slide-caption">
-                      <h3>Full suite tour</h3>
-                      <span>Hamstone Apartment, Ede</span>
-                    </div>
-                    <div class="reel-slide-tools">
-                      <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
-                        <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                      </button>
-                      <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
-                        <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                        <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <article class="reel-slide is-far-next" data-slide-index="2">
-                  <video class="tour-video" src="/videos/tour-3.mp4" poster="/images/bathroom.jpg?v=6" playsinline loop preload="metadata" width="464" height="832"></video>
-                  <button type="button" class="video-play-overlay" aria-label="Play Finishes and bathroom walkthrough video">
-                    <span class="play-ring" aria-hidden="true">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                    </span>
-                    <span class="play-caption">Tap to play</span>
-                  </button>
-                  <div class="reel-slide-footer">
-                    <div class="reel-slide-caption">
-                      <h3>Bedroom &amp; bath finishes</h3>
-                      <span>Hamstone Apartment, Ede</span>
-                    </div>
-                    <div class="reel-slide-tools">
-                      <button type="button" class="reel-mini-btn" data-reel-playtoggle aria-label="Play or pause video" title="Play / Pause">
-                        <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                      </button>
-                      <button type="button" class="reel-mini-btn" data-reel-mute aria-label="Mute or unmute video" title="Mute / Unmute">
-                        <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                        <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                </article>
-
-                <div class="reel-swipe-cue" id="reelSwipeCue" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-                  <span>Swipe up</span>
                 </div>
               </div>
-
-              <div class="reel-side-controls" aria-label="Switch walkthrough video">
-                <button type="button" class="reel-nav-btn" id="reelPrevBtn" aria-label="Previous video" title="Previous clip">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-                </button>
-                <div class="reel-counter" id="reelCounter" aria-live="polite">1 / 3</div>
-                <button type="button" class="reel-nav-btn" id="reelNextBtn" aria-label="Next video" title="Next clip">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-              </div>
-            </div>
+            </article>
           </div>
+
+          <button type="button" class="reel-nav-btn reel-nav-right" id="reelNextBtn" aria-label="Next video" title="Next clip">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="reel-bottom-bar">
+          <div class="reel-dots" id="reelTopBars" aria-hidden="true">
+            <span class="is-active"></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div class="reel-bottom-meta">
+            <span class="reel-counter" id="reelCounter" aria-live="polite">1 / 3</span>
+            <span class="reel-gesture-hint" id="reelSwipeCue">Swipe or drag horizontally to explore</span>
+          </div>
+          <a href="#book" class="btn btn-primary btn-sm">Book your stay</a>
         </div>
       </div>
     </section>
@@ -860,6 +839,6 @@
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script src="/js/app.js?v=19"></script>
+  <script src="/js/app.js?v=20"></script>
 </body>
 </html>

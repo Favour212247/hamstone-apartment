@@ -579,15 +579,14 @@
     }
   });
 
-  // --- VERTICAL SWIPE VIDEO REEL DECK (Touch, Mouse Drag, Keyboard & Playlist) ---
+  // --- HORIZONTAL 3D SWIPE VIDEO CAROUSEL (Touch, Mouse Drag, Side Click, Tabs & Arrows) ---
   const reelDeck = document.getElementById('reelDeck');
   const reelSlides = Array.from(document.querySelectorAll('.reel-slide'));
-  const reelTrackBtns = Array.from(document.querySelectorAll('.reel-track-btn'));
+  const reelTrackBtns = Array.from(document.querySelectorAll('.reel-tab-pill'));
   const reelTopBars = Array.from(document.querySelectorAll('#reelTopBars span'));
   const reelPrevBtn = document.getElementById('reelPrevBtn');
   const reelNextBtn = document.getElementById('reelNextBtn');
   const reelCounter = document.getElementById('reelCounter');
-  const reelSwipeCue = document.getElementById('reelSwipeCue');
   const tourVideos = Array.from(document.querySelectorAll('.tour-video'));
 
   let activeReelIdx = 0;
@@ -609,40 +608,27 @@
   }
 
   function applyReelPositions(dragOffsetPx = 0) {
-    const deckH = reelDeck?.clientHeight || 580;
-    const dragPct = (dragOffsetPx / deckH) * 100;
+    const cardW = reelSlides[0]?.offsetWidth || 336;
+    const dragPct = (dragOffsetPx / cardW) * 100;
+    const isNarrow = window.innerWidth <= 680;
+    const baseOffset = isNarrow ? 38 : window.innerWidth <= 980 ? 72 : 96;
 
     reelSlides.forEach((slide, i) => {
       slide.classList.remove('is-active', 'is-prev', 'is-next', 'is-far-prev', 'is-far-next');
       const diff = i - activeReelIdx;
 
       if (dragOffsetPx !== 0) {
-        if (diff === 0) {
-          const shrink = Math.min(0.08, Math.abs(dragPct) * 0.0012);
-          slide.style.zIndex = '5';
-          slide.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragPct) * 0.005));
-          slide.style.transform = `translate3d(0, ${dragPct.toFixed(2)}%, 0) scale(${(1 - shrink).toFixed(3)})`;
-        } else if (diff === 1 && dragOffsetPx < 0) {
-          const y = 100 + dragPct;
-          const s = 0.92 + Math.min(0.08, Math.abs(dragPct) * 0.0012);
-          slide.style.zIndex = '6';
-          slide.style.opacity = String(Math.min(1, 0.45 + Math.abs(dragPct) * 0.01));
-          slide.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0) scale(${s.toFixed(3)})`;
-        } else if (diff === -1 && dragOffsetPx > 0) {
-          const y = -100 + dragPct;
-          const s = 0.92 + Math.min(0.08, Math.abs(dragPct) * 0.0012);
-          slide.style.zIndex = '6';
-          slide.style.opacity = String(Math.min(1, 0.45 + Math.abs(dragPct) * 0.01));
-          slide.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0) scale(${s.toFixed(3)})`;
-        } else {
-          slide.style.zIndex = '1';
-          slide.style.opacity = '0';
-          slide.style.transform = `translate3d(0, ${diff > 0 ? 115 : -115}%, 0) scale(0.88)`;
-        }
+        const shift = diff * baseOffset + dragPct;
+        const absDist = Math.abs(shift) / baseOffset;
+        const scale = Math.max(0.74, 1 - absDist * 0.16);
+        const rot = Math.max(-20, Math.min(20, -(shift / baseOffset) * 16));
+        const op = Math.max(0.35, 1 - absDist * 0.26);
+        slide.style.zIndex = String(Math.round(10 - Math.min(8, absDist * 4)));
+        slide.style.opacity = op.toFixed(2);
+        slide.style.transform = `translate3d(${shift.toFixed(1)}%, 0, ${(-absDist * 110).toFixed(0)}px) scale(${scale.toFixed(3)}) rotateY(${rot.toFixed(1)}deg)`;
         return;
       }
 
-      // Clear inline drag styles so CSS spring transition takes over cleanly
       slide.style.zIndex = '';
       slide.style.opacity = '';
       slide.style.transform = '';
@@ -667,11 +653,8 @@
 
   function goToReel(nextIdx, autoPlayIfActive = true) {
     const clamped = Math.max(0, Math.min(reelSlides.length - 1, nextIdx));
-    const changed = clamped !== activeReelIdx;
     activeReelIdx = clamped;
     applyReelPositions(0);
-
-    if (changed && reelSwipeCue) reelSwipeCue.classList.add('is-gone');
 
     tourVideos.forEach((v, i) => {
       if (i !== activeReelIdx && !v.paused) v.pause();
@@ -702,6 +685,7 @@
 
   if (reelDeck && reelSlides.length > 0) {
     applyReelPositions(0);
+    window.addEventListener('resize', () => applyReelPositions(0), { passive: true });
 
     reelPrevBtn?.addEventListener('click', () => goToReel(activeReelIdx - 1));
     reelNextBtn?.addEventListener('click', () => goToReel(activeReelIdx + 1));
@@ -709,7 +693,7 @@
       btn.addEventListener('click', () => goToReel(Number(btn.dataset.reelIndex || 0)));
     });
 
-    reelSlides.forEach((slide) => {
+    reelSlides.forEach((slide, idx) => {
       const video = slide.querySelector('.tour-video');
       const overlay = slide.querySelector('.video-play-overlay');
       const playToggleBtn = slide.querySelector('[data-reel-playtoggle]');
@@ -718,6 +702,10 @@
       overlay?.addEventListener('click', (e) => {
         if (reelDeck.dataset.justDragged === '1') return;
         e.stopPropagation();
+        if (idx !== activeReelIdx) {
+          goToReel(idx);
+          return;
+        }
         toggleActiveReelPlayback(slide);
       });
       playToggleBtn?.addEventListener('click', (e) => {
@@ -729,53 +717,66 @@
         globalReelMuted = !globalReelMuted;
         syncReelVideoStates();
       });
+      slide.addEventListener('click', (e) => {
+        if (reelDeck.dataset.justDragged === '1') return;
+        if (e.target.closest('.reel-slide-tools') || e.target.closest('.video-play-overlay')) return;
+        if (idx !== activeReelIdx) {
+          goToReel(idx);
+        } else {
+          toggleActiveReelPlayback(slide);
+        }
+      });
       video?.addEventListener('play', syncReelVideoStates);
       video?.addEventListener('pause', syncReelVideoStates);
       video?.addEventListener('ended', syncReelVideoStates);
     });
 
-    // Pointer / Touch Vertical Swipe Gesture with Rubber-Band Physics
+    // Horizontal Touch Swipe & Mouse Drag with Live 3D Rubber-Band Physics
+    let dragStartX = 0;
     let dragStartY = 0;
-    let dragDeltaY = 0;
+    let dragDeltaX = 0;
     let isPointerDown = false;
     let pointerMoved = false;
+    let lockAxis = null;
 
-    const onDragStart = (clientY, target) => {
+    const onDragStart = (clientX, clientY, target) => {
       if (target?.closest('.reel-slide-tools')) return;
       isPointerDown = true;
       pointerMoved = false;
+      lockAxis = null;
+      dragStartX = clientX;
       dragStartY = clientY;
-      dragDeltaY = 0;
+      dragDeltaX = 0;
       reelDeck.dataset.justDragged = '0';
       reelDeck.classList.add('is-dragging');
     };
 
-    const onDragMove = (clientY) => {
+    const onDragMove = (clientX) => {
       if (!isPointerDown) return;
-      let delta = clientY - dragStartY;
+      let delta = clientX - dragStartX;
       if (Math.abs(delta) > 8) pointerMoved = true;
-      // Add subtle edge resistance at top of clip 1 and bottom of last clip
       if ((activeReelIdx === 0 && delta > 0) || (activeReelIdx === reelSlides.length - 1 && delta < 0)) {
         delta *= 0.28;
       }
-      dragDeltaY = delta;
-      applyReelPositions(dragDeltaY);
+      dragDeltaX = delta;
+      applyReelPositions(dragDeltaX);
     };
 
     const onDragEnd = () => {
       if (!isPointerDown) return;
       isPointerDown = false;
+      lockAxis = null;
       reelDeck.classList.remove('is-dragging');
-      const threshold = 54;
+      const threshold = 52;
       if (pointerMoved) {
         reelDeck.dataset.justDragged = '1';
         setTimeout(() => {
           reelDeck.dataset.justDragged = '0';
         }, 180);
       }
-      if (dragDeltaY < -threshold && activeReelIdx < reelSlides.length - 1) {
+      if (dragDeltaX < -threshold && activeReelIdx < reelSlides.length - 1) {
         goToReel(activeReelIdx + 1);
-      } else if (dragDeltaY > threshold && activeReelIdx > 0) {
+      } else if (dragDeltaX > threshold && activeReelIdx > 0) {
         goToReel(activeReelIdx - 1);
       } else {
         applyReelPositions(0);
@@ -785,15 +786,15 @@
     reelDeck.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || e.target?.closest('.reel-slide-tools')) return;
       e.preventDefault();
-      onDragStart(e.clientY, e.target);
+      onDragStart(e.clientX, e.clientY, e.target);
     });
-    window.addEventListener('mousemove', (e) => onDragMove(e.clientY));
+    window.addEventListener('mousemove', (e) => onDragMove(e.clientX));
     window.addEventListener('mouseup', onDragEnd);
 
     reelDeck.addEventListener(
       'touchstart',
       (e) => {
-        if (e.touches.length === 1) onDragStart(e.touches[0].clientY, e.target);
+        if (e.touches.length === 1) onDragStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
       },
       { passive: true }
     );
@@ -801,28 +802,26 @@
       'touchmove',
       (e) => {
         if (!isPointerDown || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - dragStartX;
         const dy = e.touches[0].clientY - dragStartY;
-        if (Math.abs(dy) > 10) e.preventDefault();
-        onDragMove(e.touches[0].clientY);
+        if (!lockAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+          lockAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        }
+        if (lockAxis === 'x') {
+          e.preventDefault();
+          onDragMove(e.touches[0].clientX);
+        }
       },
       { passive: false }
     );
     reelDeck.addEventListener('touchend', onDragEnd);
     reelDeck.addEventListener('touchcancel', onDragEnd);
 
-    // Tap active slide body to pause/play when overlay is hidden
-    reelDeck.addEventListener('click', (e) => {
-      if (reelDeck.dataset.justDragged === '1') return;
-      if (e.target.closest('.reel-slide-tools') || e.target.closest('.video-play-overlay')) return;
-      toggleActiveReelPlayback(reelSlides[activeReelIdx]);
-    });
-
-    // Keyboard Up/Down arrow navigation when deck is focused
     reelDeck.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
         goToReel(activeReelIdx + 1);
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         goToReel(activeReelIdx - 1);
       } else if (e.key === ' ' || e.key === 'Enter') {
